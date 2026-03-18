@@ -1,0 +1,555 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { 
+  Users, MapPin, Coffee, Heart, ShieldCheck, ChevronRight, Zap, Navigation,
+  Star, Bell, Home, Compass, MessageCircle, AlertCircle, Search, ArrowLeft,
+  Award, Settings, Plus, Share2, X, Lock, Eye, BellRing, LogOut, Send, 
+  BookOpen, Gamepad2, Bike, Tv, Users2, Shield, Flame, Target
+} from 'lucide-react';
+
+// --- COMPONENTES ATÓMICOS ---
+
+const Badge = ({ children, variant = 'default' }) => {
+  const variants = {
+    default: 'bg-slate-800 text-gray-400',
+    emerald: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    rose: 'bg-rose-500/10 text-rose-400 border border-rose-500/20',
+    orange: 'bg-orange-500/10 text-orange-400 border border-orange-500/20',
+  };
+  return (
+    <span className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider ${variants[variant]}`}>
+      {children}
+    </span>
+  );
+};
+
+const Card = ({ children, className = '', onClick }) => (
+  <div 
+    onClick={onClick}
+    className={`bg-slate-800/40 backdrop-blur-md border border-white/5 rounded-[2rem] overflow-hidden transition-all duration-300 active:scale-[0.98] hover:bg-slate-800/60 ${className} ${onClick ? 'cursor-pointer' : ''}`}
+  >
+    {children}
+  </div>
+);
+
+const App = () => {
+  // --- ESTADOS ---
+  const [activeTab, setActiveTab] = useState('home');
+  const [activeModal, setActiveModal] = useState(null);
+  const [activeFilter, setActiveFilter] = useState('Todo');
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedTribe, setSelectedTribe] = useState(null);
+  const [selectedChat, setSelectedChat] = useState(null);
+  
+  // Preferencias
+  const [prefs, setPrefs] = useState({
+    invisible: false,
+    notifications: true,
+    safetyAlerts: true
+  });
+
+  const user = {
+    name: "Cristian Perdomo",
+    career: "Derecho • 2do Semestre",
+    belongingIndex: 58,
+    points: 450,
+    level: "Explorador de Cerros",
+    streak: 5,
+    achievements: [
+      { id: 1, title: "Primer Tinto", icon: "☕" },
+      { id: 2, title: "Burbuja Segura", icon: "🛡️" },
+      { id: 3, title: "Madrugador", icon: "☀️" }
+    ]
+  };
+
+  const tribes = [
+    { id: 1, name: "Opitas en el Cerro", icon: "🤠", match: 98, desc: "Gente de Neiva y alrededores en el Externado compartiendo cultura y apoyo.", category: "Región", members: 42, active: 5 },
+    { id: 2, name: "Primeros de la Familia", icon: "📖", match: 85, desc: "Red de apoyo para estudiantes que son los primeros en ir a la universidad.", category: "Social", members: 128, active: 12 },
+    { id: 3, name: "Noches de Biblioteca", icon: "🌙", match: 70, desc: "Maratones de estudio para parciales finales con café ilimitado.", category: "Académico", members: 215, active: 45 },
+    { id: 4, name: "Cinéfilos Externadistas", icon: "🎬", match: 65, desc: "Salidas grupales a la Cinemateca y foros de cine independiente.", category: "Hobbies", members: 89, active: 8 },
+    { id: 5, name: "Gamers Edificio H", icon: "🎮", match: 55, desc: "Torneos de FIFA y Wild Rift en los descansos del edificio H.", category: "Hobbies", members: 54, active: 20 },
+    { id: 6, name: "Ruta Ciclista U", icon: "🚲", match: 40, desc: "Subidas grupales al cerro para ciclistas urbanos.", category: "Hobbies", members: 31, active: 3 }
+  ];
+
+  // --- LÓGICA FILTRADO ---
+  const filteredTribes = useMemo(() => {
+    return activeFilter === 'Todo' ? tribes : tribes.filter(t => t.category === activeFilter);
+  }, [activeFilter]);
+
+  // --- NAVEGACIÓN ---
+  const navigateTo = useCallback((tab) => {
+    if (tab === activeTab) return;
+    setIsLoading(true);
+    setTimeout(() => {
+      setActiveTab(tab);
+      setActiveModal(null);
+      setIsLoading(false);
+    }, 400);
+  }, [activeTab]);
+
+  // --- MODALES ---
+  
+  const SettingsModal = () => (
+    <div className="space-y-4 animate-in slide-in-from-bottom duration-500">
+      <Card className="p-6">
+        <h4 className="text-emerald-400 font-black text-[10px] uppercase tracking-widest mb-6">Seguridad y Privacidad</h4>
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div className="flex gap-4">
+              <div className="p-3 bg-slate-700/50 rounded-2xl text-emerald-400"><Eye size={20}/></div>
+              <div>
+                <p className="text-sm font-bold">Modo Invisible</p>
+                <p className="text-[10px] text-gray-500">Ocultar ubicación del radar</p>
+              </div>
+            </div>
+            <button 
+              onClick={() => setPrefs(prev => ({...prev, invisible: !prev.invisible}))}
+              className={`w-12 h-6 rounded-full transition-all relative ${prefs.invisible ? 'bg-emerald-500' : 'bg-slate-600'}`}
+            >
+              <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${prefs.invisible ? 'right-1' : 'left-1'}`} />
+            </button>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <div className="flex gap-4">
+              <div className="p-3 bg-slate-700/50 rounded-2xl text-emerald-400"><BellRing size={20}/></div>
+              <div>
+                <p className="text-sm font-bold">Alertas de Bienestar</p>
+                <p className="text-[10px] text-gray-500">Notificaciones de deserción</p>
+              </div>
+            </div>
+            <button 
+              onClick={() => setPrefs(prev => ({...prev, notifications: !prev.notifications}))}
+              className={`w-12 h-6 rounded-full transition-all relative ${prefs.notifications ? 'bg-emerald-500' : 'bg-slate-600'}`}
+            >
+              <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${prefs.notifications ? 'right-1' : 'left-1'}`} />
+            </button>
+          </div>
+        </div>
+      </Card>
+      
+      <button className="w-full py-5 rounded-3xl bg-rose-500/10 text-rose-500 font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 border border-rose-500/20">
+        <LogOut size={16} /> Cerrar Sesión
+      </button>
+    </div>
+  );
+
+  const ChatDetailModal = () => (
+    <div className="flex flex-col h-full animate-in slide-in-from-right duration-300">
+      <div className="flex-1 space-y-4 overflow-y-auto pb-4">
+        <div className="text-center py-4">
+          <Badge>Hoy</Badge>
+        </div>
+        <div className="flex justify-start items-end gap-2">
+          <div className="w-6 h-6 rounded-full bg-slate-700 overflow-hidden text-[8px] flex items-center justify-center font-bold">AP</div>
+          <div className="bg-slate-800 p-4 rounded-2xl rounded-bl-none max-w-[75%] text-xs leading-relaxed">
+            ¿Cristian, vas para la clase de Romano? Estamos en el solar.
+          </div>
+        </div>
+        <div className="flex justify-end gap-2">
+          <div className="bg-emerald-600 p-4 rounded-2xl rounded-br-none max-w-[75%] text-xs text-white leading-relaxed shadow-lg shadow-emerald-900/20">
+            ¡Sí! Bajo en 5 min, termino de leer una sentencia y llego.
+          </div>
+        </div>
+        <div className="flex justify-start items-end gap-2">
+          <div className="w-6 h-6 rounded-full bg-slate-700 overflow-hidden text-[8px] flex items-center justify-center font-bold">AP</div>
+          <div className="bg-slate-800 p-4 rounded-2xl rounded-bl-none max-w-[75%] text-xs leading-relaxed">
+            Hágale, te guardamos puesto al lado de la ventana. ☕
+          </div>
+        </div>
+      </div>
+      <div className="p-4 bg-slate-900/80 backdrop-blur-xl border-t border-white/5 -mx-8">
+        <div className="flex gap-3">
+          <div className="flex-1 bg-slate-800 rounded-2xl px-4 flex items-center border border-white/5 focus-within:border-emerald-500/50 transition-colors">
+            <input 
+              type="text" 
+              placeholder="Escribe un mensaje..." 
+              className="w-full bg-transparent border-none py-3 text-xs outline-none" 
+            />
+          </div>
+          <button className="bg-emerald-500 p-3.5 rounded-2xl text-white shadow-lg shadow-emerald-500/30 active:scale-90 transition-all">
+            <Send size={20} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // --- VISTAS ---
+
+  const HomeView = () => (
+    <div className="space-y-8 animate-in fade-in duration-700 pb-24">
+      {/* Alert Banner */}
+      <div className="relative group">
+        <div className="absolute -inset-0.5 bg-gradient-to-r from-rose-500 to-orange-500 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+        <Card className="p-5 border-rose-500/20 bg-rose-500/5 relative flex items-center gap-4">
+          <div className="bg-rose-500 p-3 rounded-2xl shadow-lg shadow-rose-500/20 animate-pulse">
+            <AlertCircle className="text-white" size={24} />
+          </div>
+          <div className="flex-1">
+            <p className="text-[10px] font-black uppercase text-rose-400 tracking-widest mb-1">Alerta de Cohesión</p>
+            <p className="text-xs text-white/90 leading-tight">Tu índice está en <b className="text-rose-400">58%</b>. Hemos detectado baja actividad social esta semana.</p>
+          </div>
+        </Card>
+      </div>
+
+      {/* Misión Destacada */}
+      <section>
+        <div className="flex justify-between items-center mb-4">
+          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Misión del Día</h4>
+          <Badge variant="emerald">Incentivo: +100 pts</Badge>
+        </div>
+        <div className="bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-800 rounded-[2.5rem] p-8 relative overflow-hidden shadow-2xl group">
+          <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -mr-20 -mt-20 blur-3xl transition-transform group-hover:scale-150 duration-1000"></div>
+          <div className="relative z-10">
+            <div className="flex gap-2 mb-4">
+               <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md"><Coffee size={18} className="text-white" /></div>
+               <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md"><Users size={18} className="text-white" /></div>
+            </div>
+            <h3 className="text-2xl font-black text-white mb-2 leading-tight">Tinto con los Opitas</h3>
+            <p className="text-indigo-100 text-xs mb-6 leading-relaxed max-w-[80%]">Reúnete con tu tribu en el Solar. Socializar reduce el riesgo de deserción en un 15%.</p>
+            <button className="w-full bg-white text-indigo-700 font-black py-4 rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all">
+              ACEPTAR MISIÓN
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Radar de Proximidad */}
+      <section>
+        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 mb-4">Radar de Tribus</h4>
+        <div className="grid gap-4">
+          {tribes.slice(0, 3).map(t => (
+            <Card key={t.id} onClick={() => { setSelectedTribe(t); setActiveModal('tribe-detail'); }} className="p-4 flex items-center gap-4 border-white/5 hover:border-emerald-500/30">
+              <div className="w-14 h-14 bg-slate-700/50 rounded-2xl flex items-center justify-center text-3xl shadow-inner">{t.icon}</div>
+              <div className="flex-1">
+                <h5 className="font-bold text-sm text-white">{t.name}</h5>
+                <div className="flex items-center gap-2 mt-1">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                  <p className="text-[10px] text-gray-500 font-bold">{t.active} activos cerca</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-black text-emerald-400">{t.match}%</p>
+                <p className="text-[8px] text-gray-600 uppercase font-bold">Match</p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+
+  const ExploreView = () => (
+    <div className="space-y-6 animate-in slide-in-from-right duration-500 pb-24">
+      <div className="relative group">
+        <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 group-focus-within:text-emerald-500 transition-colors" />
+        <input 
+          type="text" 
+          placeholder="Busca tu comunidad..." 
+          className="w-full bg-slate-800/50 border border-white/5 rounded-3xl py-5 pl-14 pr-6 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-none" 
+        />
+      </div>
+
+      <div className="flex gap-3 overflow-x-auto no-scrollbar py-2">
+        {['Todo', 'Región', 'Social', 'Académico', 'Hobbies'].map(f => (
+          <button 
+            key={f}
+            onClick={() => setActiveFilter(f)}
+            className={`px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeFilter === f ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-slate-800 text-gray-500 border border-white/5'}`}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        {filteredTribes.map(t => (
+          <Card key={t.id} onClick={() => { setSelectedTribe(t); setActiveModal('tribe-detail'); }} className="p-6 text-center border-white/5 group">
+            <div className="text-5xl mb-4 transform group-hover:scale-110 transition-transform duration-500">{t.icon}</div>
+            <h5 className="text-[10px] font-black uppercase tracking-tight text-white mb-2 leading-tight line-clamp-1">{t.name}</h5>
+            <div className="inline-block px-3 py-1 bg-emerald-500/10 rounded-full mb-4">
+              <span className="text-emerald-400 font-bold text-[9px]">{t.match}% Match</span>
+            </div>
+            <button className="w-full py-2.5 bg-slate-700/50 rounded-xl text-[8px] font-black uppercase tracking-[0.2em] group-hover:bg-emerald-500 transition-colors">Ver Gremio</button>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col h-screen bg-[#020617] text-slate-200 font-sans max-w-md mx-auto overflow-hidden relative border-x border-white/5 shadow-2xl">
+      
+      {/* STATUS BAR MOCK */}
+      <div className="h-10 flex justify-between items-center px-8 text-[10px] font-bold text-gray-500">
+        <span>9:41</span>
+        <div className="flex gap-1.5">
+          <div className="w-4 h-4 rounded-sm bg-gray-800/50"></div>
+          <div className="w-4 h-4 rounded-sm bg-gray-800/50"></div>
+          <div className="w-8 h-4 rounded-sm bg-gray-800/50"></div>
+        </div>
+      </div>
+
+      {/* HEADER */}
+      <header className={`pt-4 pb-8 px-8 transition-all duration-700 ${activeTab === 'home' ? 'bg-gradient-to-b from-emerald-500/10 to-transparent' : 'bg-transparent'}`}>
+        <div className="flex justify-between items-center mb-8">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-xl shadow-emerald-500/20 rotate-3 transform">
+              <Heart size={22} className="text-white fill-current" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black tracking-tighter text-white">Match & Stay</h1>
+              <p className="text-[9px] text-emerald-400 font-black uppercase tracking-[0.2em]">Externado de Colombia</p>
+            </div>
+          </div>
+          <button 
+            onClick={() => setActiveModal('notifications')}
+            className="p-3 bg-slate-800/80 rounded-2xl border border-white/5 relative active:scale-90 transition-transform"
+          >
+            <Bell size={20} className="text-slate-300" />
+            <div className="absolute top-3 right-3 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-[#020617]" />
+          </button>
+        </div>
+
+        {activeTab === 'home' && (
+          <Card className="p-6 border-white/10 bg-slate-800/60 shadow-2xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+              <Target size={80} />
+            </div>
+            <div className="flex justify-between items-end mb-4 relative z-10">
+              <div>
+                <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-1">Tu Cohesión Social</p>
+                <h3 className="text-5xl font-black text-white leading-none">{user.belongingIndex}<span className="text-2xl text-slate-500 ml-1">%</span></h3>
+              </div>
+              <div className="text-right">
+                <Badge variant={user.belongingIndex < 60 ? 'orange' : 'emerald'}>
+                  {user.belongingIndex < 60 ? 'Riesgo Moderado' : 'Estable'}
+                </Badge>
+              </div>
+            </div>
+            <div className="h-3 w-full bg-slate-900 rounded-full overflow-hidden p-0.5">
+              <div 
+                className={`h-full rounded-full transition-all duration-[2000ms] ease-out shadow-[0_0_15px_rgba(16,185,129,0.3)] ${user.belongingIndex < 60 ? 'bg-gradient-to-r from-orange-500 to-yellow-400' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'}`}
+                style={{ width: `${user.belongingIndex}%` }}
+              ></div>
+            </div>
+          </Card>
+        )}
+      </header>
+
+      {/* CONTENIDO */}
+      <main className="flex-1 px-8 overflow-y-auto no-scrollbar">
+        {isLoading ? (
+          <div className="h-full flex flex-col items-center justify-center gap-6 animate-pulse">
+            <div className="relative">
+              <div className="w-16 h-16 border-4 border-emerald-500/20 rounded-3xl"></div>
+              <div className="absolute top-0 w-16 h-16 border-t-4 border-emerald-500 rounded-3xl animate-spin"></div>
+            </div>
+            <div className="text-center">
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-emerald-500 mb-2">Sincronizando</p>
+              <p className="text-xs text-gray-500">Conectando con el campus...</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {activeTab === 'home' && <HomeView />}
+            {activeTab === 'explorar' && <ExploreView />}
+            {activeTab === 'mensajes' && (
+              <div className="space-y-4 animate-in fade-in duration-500 pb-24">
+                <Card className="p-4 border-emerald-500/20 bg-emerald-500/5 flex items-center gap-4">
+                  <Shield size={24} className="text-emerald-500" />
+                  <p className="text-[11px] text-emerald-200">3 Burbujas de Seguridad activas para la salida de las 8:00 PM.</p>
+                </Card>
+                {[
+                  { id: 1, name: "Opitas en el Cerro", msg: "¡Tinto en el Solar en 10 min!", time: "Ahora", unread: true },
+                  { id: 2, name: "Andrés G. (Derecho)", msg: "Bro, ¿tienes los apuntes?", time: "22m", unread: false },
+                  { id: 3, name: "Burbuja: Las Aguas", msg: "Ya casi llegamos al paradero.", time: "1h", unread: true }
+                ].map(chat => (
+                  <Card key={chat.id} onClick={() => { setSelectedChat(chat); setActiveModal('chat-detail'); }} className="p-4 flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center font-black text-xl text-emerald-400 shadow-inner">
+                      {chat.name[0]}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-center mb-1">
+                        <h5 className="font-bold text-sm text-white truncate pr-2">{chat.name}</h5>
+                        <span className="text-[9px] text-gray-600 font-bold uppercase">{chat.time}</span>
+                      </div>
+                      <p className={`text-xs truncate ${chat.unread ? 'text-emerald-400 font-bold' : 'text-gray-500'}`}>{chat.msg}</p>
+                    </div>
+                    {chat.unread && <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)]" />}
+                  </Card>
+                ))}
+              </div>
+            )}
+            {activeTab === 'perfil' && (
+              <div className="space-y-8 animate-in slide-in-from-left duration-500 pb-24">
+                <div className="text-center">
+                  <div className="w-28 h-28 mx-auto rounded-[2.5rem] bg-gradient-to-tr from-emerald-400 to-indigo-500 p-1 mb-6 shadow-2xl shadow-emerald-500/20">
+                    <div className="bg-[#020617] w-full h-full rounded-[2.3rem] overflow-hidden flex items-center justify-center">
+                      <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=Cristian&backgroundColor=transparent`} alt="Perfil" className="w-full h-full object-cover" />
+                    </div>
+                  </div>
+                  <h3 className="text-2xl font-black text-white">{user.name}</h3>
+                  <div className="flex items-center justify-center gap-2 mt-2">
+                    <Badge variant="emerald">{user.level}</Badge>
+                    <div className="flex items-center gap-1 text-orange-400 font-black text-[10px]">
+                      <Flame size={12} fill="currentColor" /> {user.streak} DÍAS
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <Card className="p-5 text-center bg-slate-800/20">
+                    <p className="text-[9px] font-black text-gray-500 uppercase tracking-[0.2em] mb-1">Puntos Totales</p>
+                    <p className="text-3xl font-black text-white">{user.points}</p>
+                  </Card>
+                  <Card className="p-5 text-center bg-slate-800/20">
+                    <p className="text-[9px] font-black text-gray-500 uppercase tracking-[0.2em] mb-1">Impacto Social</p>
+                    <p className="text-3xl font-black text-emerald-400">Alto</p>
+                  </Card>
+                </div>
+
+                <section>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-4">Medallas Obtenidas</h4>
+                  <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
+                    {user.achievements.map((a) => (
+                      <Card key={a.id} className="flex-shrink-0 w-32 p-6 text-center border-white/5 bg-slate-800/40">
+                        <div className="text-4xl mb-3 drop-shadow-md">{a.icon}</div>
+                        <p className="text-[9px] font-black leading-tight uppercase tracking-tighter text-slate-300">{a.title}</p>
+                      </Card>
+                    ))}
+                    <div className="flex-shrink-0 w-32 border-2 border-dashed border-white/5 rounded-[2rem] flex flex-col items-center justify-center gap-2 opacity-30">
+                      <Plus />
+                      <span className="text-[8px] font-black uppercase tracking-widest">Nuevos</span>
+                    </div>
+                  </div>
+                </section>
+
+                <button 
+                  onClick={() => setActiveModal('settings')}
+                  className="w-full bg-slate-800/80 border border-white/10 py-5 rounded-[2rem] text-[10px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-slate-700 transition-all shadow-xl"
+                >
+                  <Settings size={20} className="text-emerald-400" /> Gestionar Preferencias
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* NAVBAR */}
+      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#020617]/80 backdrop-blur-2xl border-t border-white/5 px-8 py-6 flex justify-between items-center z-50">
+        <button onClick={() => navigateTo('home')} className={`flex flex-col items-center gap-2 transition-all ${activeTab === 'home' ? 'text-emerald-400 scale-110' : 'text-slate-500'}`}>
+          <div className={activeTab === 'home' ? 'p-1.5 bg-emerald-500/10 rounded-xl' : ''}>
+            <Home size={22} fill={activeTab === 'home' ? 'currentColor' : 'none'} />
+          </div>
+          <span className="text-[8px] font-black uppercase tracking-tighter">Radar</span>
+        </button>
+        <button onClick={() => navigateTo('explorar')} className={`flex flex-col items-center gap-2 transition-all ${activeTab === 'explorar' ? 'text-emerald-400 scale-110' : 'text-slate-500'}`}>
+          <div className={activeTab === 'explorar' ? 'p-1.5 bg-emerald-500/10 rounded-xl' : ''}>
+            <Compass size={22} fill={activeTab === 'explorar' ? 'currentColor' : 'none'} />
+          </div>
+          <span className="text-[8px] font-black uppercase tracking-tighter">Explorar</span>
+        </button>
+        
+        <div className="relative -mt-16">
+          <div className="absolute inset-0 bg-emerald-500 rounded-3xl blur-2xl opacity-40 animate-pulse"></div>
+          <button className="relative bg-emerald-500 p-5 rounded-3xl shadow-2xl text-white transform active:scale-90 transition-all hover:rotate-6">
+            <Heart size={32} className="fill-current" />
+          </button>
+        </div>
+
+        <button onClick={() => navigateTo('mensajes')} className={`flex flex-col items-center gap-2 transition-all ${activeTab === 'mensajes' ? 'text-emerald-400 scale-110' : 'text-slate-500'}`}>
+          <div className={activeTab === 'mensajes' ? 'p-1.5 bg-emerald-500/10 rounded-xl' : ''}>
+            <MessageCircle size={22} fill={activeTab === 'mensajes' ? 'currentColor' : 'none'} />
+          </div>
+          <span className="text-[8px] font-black uppercase tracking-tighter">Chats</span>
+        </button>
+        <button onClick={() => navigateTo('perfil')} className={`flex flex-col items-center gap-2 transition-all ${activeTab === 'perfil' ? 'text-emerald-400 scale-110' : 'text-slate-500'}`}>
+          <div className={activeTab === 'perfil' ? 'p-1.5 bg-emerald-500/10 rounded-xl' : ''}>
+            <Users2 size={22} fill={activeTab === 'perfil' ? 'currentColor' : 'none'} />
+          </div>
+          <span className="text-[8px] font-black uppercase tracking-tighter">Tribus</span>
+        </button>
+      </nav>
+
+      {/* MODAL SYSTEM */}
+      {activeModal && (
+        <div className="absolute inset-0 bg-[#020617]/98 backdrop-blur-xl z-[100] flex flex-col animate-in fade-in duration-300">
+          <div className="pt-14 px-8 flex justify-between items-center mb-8">
+            <button onClick={() => setActiveModal(null)} className="p-3.5 bg-slate-800/80 rounded-2xl text-white active:scale-90 transition-all border border-white/5 shadow-lg">
+              <ArrowLeft size={20} />
+            </button>
+            <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-emerald-400">
+              {activeModal === 'settings' ? 'Preferencias' : 
+               activeModal === 'notifications' ? 'Notificaciones' : 
+               activeModal === 'chat-detail' ? (selectedChat?.name || 'Mensajes') : 
+               'Detalles del Gremio'}
+            </h3>
+            <div className="w-12"></div>
+          </div>
+          <div className="flex-1 px-8 overflow-y-auto">
+            {activeModal === 'settings' && <SettingsModal />}
+            {activeModal === 'notifications' && (
+               <div className="space-y-4 animate-in slide-in-from-top duration-500">
+                  {[
+                    { title: "¡Misión Completada!", desc: "Has ganado 100 pts. El tinto con los Opitas fue un éxito.", icon: <Award/>, type: 'success' },
+                    { title: "Burbuja Activa", desc: "La burbuja 'Las Aguas' sale en 10 min del edificio H.", icon: <Navigation/>, type: 'info' },
+                    { title: "Nueva Invitación", desc: "La tribu 'Cinéfilos' te ha enviado una solicitud.", icon: <Star/>, type: 'info' }
+                  ].map((n, i) => (
+                    <Card key={i} className="p-5 flex gap-4">
+                      <div className={`p-3 rounded-2xl h-fit ${n.type === 'success' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                        {n.icon}
+                      </div>
+                      <div>
+                        <h5 className="font-bold text-sm mb-1">{n.title}</h5>
+                        <p className="text-[11px] text-slate-400 leading-relaxed">{n.desc}</p>
+                      </div>
+                    </Card>
+                  ))}
+               </div>
+            )}
+            {activeModal === 'chat-detail' && <ChatDetailModal />}
+            {activeModal === 'tribe-detail' && selectedTribe && (
+              <div className="text-center animate-in zoom-in duration-500">
+                <div className="w-40 h-40 mx-auto bg-slate-800 rounded-[3rem] flex items-center justify-center text-7xl mb-8 shadow-inner border border-white/5 relative">
+                   {selectedTribe.icon}
+                   <div className="absolute -bottom-2 -right-2 bg-emerald-500 p-3 rounded-2xl border-4 border-[#020617]">
+                      <Users size={20} className="text-white" />
+                   </div>
+                </div>
+                <h3 className="text-3xl font-black mb-2 text-white">{selectedTribe.name}</h3>
+                <div className="flex justify-center gap-3 mb-8">
+                  <Badge variant="emerald">{selectedTribe.match}% de afinidad</Badge>
+                  <Badge>{selectedTribe.category}</Badge>
+                </div>
+                
+                <Card className="p-6 mb-8 bg-slate-800/30 text-left border-white/5">
+                  <p className="text-slate-400 text-xs leading-relaxed">{selectedTribe.desc}</p>
+                </Card>
+
+                <div className="grid grid-cols-2 gap-4 mb-8">
+                  <div className="bg-slate-800/40 p-5 rounded-3xl border border-white/5">
+                    <p className="text-2xl font-black text-white">{selectedTribe.members}</p>
+                    <p className="text-[9px] text-gray-500 uppercase font-black tracking-widest">Miembros</p>
+                  </div>
+                  <div className="bg-slate-800/40 p-5 rounded-3xl border border-white/5">
+                    <p className="text-2xl font-black text-emerald-400">{selectedTribe.active}</p>
+                    <p className="text-[9px] text-gray-500 uppercase font-black tracking-widest">En Línea</p>
+                  </div>
+                </div>
+
+                <button className="w-full bg-emerald-500 py-5 rounded-[2.5rem] font-black text-xs uppercase tracking-[0.3em] shadow-2xl shadow-emerald-500/40 active:scale-95 transition-all text-white">
+                  UNIRSE AL GREMIO
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
+
+export default App;
